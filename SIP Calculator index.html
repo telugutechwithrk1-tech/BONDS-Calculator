@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Passbook — SIP Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B1F1B;
+    --ink-deep:#081613;
+    --card:#12302A;
+    --card-line:#264238;
+    --gold:#C9A227;
+    --gold-soft:#e4c65f;
+    --mint:#4FD1AE;
+    --paper:#EDEAE0;
+    --paper-dim:#8FA39C;
+    --red-loss:#d97757;
+  }
+  *{box-sizing:border-box;}
+  html{
+    scroll-behavior:smooth;
+    background:var(--ink);
+  }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;
+  }
+  ::selection{background:var(--gold); color:var(--ink-deep);}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding:64px 24px 48px;
+    max-width:1100px;
+    margin:0 auto;
+    border-bottom:1px solid var(--card-line);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--mint);
+    margin:0 0 18px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:24px; height:1px;
+    background:var(--mint);
+    display:inline-block;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:clamp(34px, 5.5vw, 58px);
+    line-height:1.05;
+    margin:0 0 20px;
+    max-width:780px;
+    letter-spacing:-.01em;
+  }
+  h1 em{
+    font-style:italic;
+    color:var(--gold-soft);
+  }
+  .hero p.sub{
+    color:var(--paper-dim);
+    font-size:16px;
+    max-width:520px;
+    line-height:1.6;
+    margin:0;
+  }
+
+  /* ---------- Layout ---------- */
+  .wrap{
+    max-width:1100px;
+    margin:0 auto;
+    padding:48px 24px 100px;
+    display:grid;
+    grid-template-columns: 340px 1fr;
+    gap:32px;
+  }
+  @media (max-width: 860px){
+    .wrap{grid-template-columns:1fr;}
+  }
+
+  /* ---------- Controls card ---------- */
+  .controls{
+    background:var(--card);
+    border:1px solid var(--card-line);
+    border-radius:4px;
+    padding:28px;
+    align-self:start;
+  }
+  .controls h2{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+    margin:0 0 24px;
+    font-weight:500;
+  }
+  .field{ margin-bottom:22px; }
+  .field label{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-size:13px;
+    color:var(--paper-dim);
+    margin-bottom:8px;
+  }
+  .field label .val{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--gold-soft);
+    font-size:14px;
+    font-weight:500;
+  }
+  input[type=range]{
+    width:100%;
+    accent-color:var(--gold);
+    height:4px;
+    background:var(--card-line);
+    cursor:pointer;
+  }
+  input[type=number]{
+    width:100%;
+    background:var(--ink-deep);
+    border:1px solid var(--card-line);
+    color:var(--paper);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    padding:9px 10px;
+    border-radius:3px;
+    margin-top:6px;
+  }
+  input[type=number]:focus, input[type=range]:focus{
+    outline:2px solid var(--mint);
+    outline-offset:2px;
+  }
+  .toggle-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-top:4px;
+  }
+  .switch{
+    position:relative; width:40px; height:22px;
+  }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider-pill{
+    position:absolute; inset:0; background:var(--card-line);
+    border-radius:20px; cursor:pointer; transition:.2s;
+  }
+  .slider-pill::before{
+    content:""; position:absolute; width:16px; height:16px; left:3px; top:3px;
+    background:var(--paper); border-radius:50%; transition:.2s;
+  }
+  .switch input:checked + .slider-pill{ background:var(--mint); }
+  .switch input:checked + .slider-pill::before{ transform:translateX(18px); }
+  .stepup-field{ max-height:0; overflow:hidden; transition:max-height .25s ease; }
+  .stepup-field.open{ max-height:100px; margin-top:16px; }
+
+  /* ---------- Summary stamps ---------- */
+  .stamps{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1px;
+    background:var(--card-line);
+    border:1px solid var(--card-line);
+    border-radius:4px;
+    overflow:hidden;
+    margin-bottom:28px;
+  }
+  .stamp{
+    background:var(--card);
+    padding:20px 18px;
+  }
+  .stamp .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+    margin-bottom:8px;
+  }
+  .stamp .amount{
+    font-family:'Fraunces', serif;
+    font-size:26px;
+    font-weight:500;
+    color:var(--paper);
+  }
+  .stamp.gain .amount{ color:var(--mint); }
+  .stamp.gain .amount::before{ content:"+"; }
+
+  /* ---------- Ledger ---------- */
+  .ledger-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:12px;
+  }
+  .ledger-head h2{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+    font-weight:500;
+    margin:0;
+  }
+  .ledger-head span{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--paper-dim);
+  }
+  .ledger{
+    background:var(--card);
+    border:1px solid var(--card-line);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+  }
+  thead th{
+    background:var(--ink-deep);
+    color:var(--paper-dim);
+    text-align:right;
+    padding:12px 16px;
+    font-weight:500;
+    font-size:11px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    border-bottom:1px solid var(--card-line);
+    z-index:1;
+  }
+  thead th:first-child, tbody td:first-child{ text-align:left; }
+  tbody td{
+    padding:10px 16px;
+    text-align:right;
+    border-bottom:1px dashed var(--card-line);
+    color:var(--paper);
+  }
+  tbody tr.year-end{
+    background:rgba(201,162,39,0.07);
+  }
+  tbody tr.year-end td{
+    color:var(--gold-soft);
+    font-weight:500;
+    border-bottom:1px solid var(--card-line);
+  }
+  tbody tr.year-end td:first-child::after{
+    content:" ●";
+    color:var(--gold);
+  }
+  .month-cell{ color:var(--paper-dim); }
+
+  footer{
+    text-align:center;
+    padding:32px 24px 48px;
+    color:var(--paper-dim);
+    font-size:12px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+  }
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <p class="eyebrow">SIP Ledger</p>
+  <h1>Watch a small monthly habit <em>compound</em> into something you'd notice.</h1>
+  <p class="sub">Set your monthly contribution and expected return. The ledger below books every single month, the way a passbook would — deposit by deposit, interest by interest.</p>
+</section>
+
+<div class="wrap">
+
+  <aside class="controls">
+    <h2>Set your terms</h2>
+
+    <div class="field">
+      <label>Monthly investment <span class="val" id="sipAmountLabel">₹10,000</span></label>
+      <input type="number" id="sipAmountNum" value="10000" min="500" step="500">
+      <input type="range" id="sipAmount" min="500" max="200000" step="500" value="10000">
+    </div>
+
+    <div class="field">
+      <label>Expected annual return <span class="val" id="rateLabel">12%</span></label>
+      <input type="range" id="rate" min="1" max="30" step="0.5" value="12">
+    </div>
+
+    <div class="field">
+      <label>Investment duration <span class="val" id="yearsLabel">10 yrs</span></label>
+      <input type="range" id="years" min="1" max="35" step="1" value="10">
+    </div>
+
+    <div class="field">
+      <div class="toggle-row">
+        <label style="margin:0;">Annual step-up</label>
+        <label class="switch">
+          <input type="checkbox" id="stepupToggle">
+          <span class="slider-pill"></span>
+        </label>
+      </div>
+      <div class="stepup-field" id="stepupField">
+        <label>Increase contribution each year by <span class="val" id="stepupLabel">10%</span></label>
+        <input type="range" id="stepup" min="1" max="30" step="1" value="10">
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="stamps">
+      <div class="stamp">
+        <div class="label">Total invested</div>
+        <div class="amount" id="totalInvested">₹0</div>
+      </div>
+      <div class="stamp gain">
+        <div class="label">Wealth gained</div>
+        <div class="amount" id="totalGain">₹0</div>
+      </div>
+      <div class="stamp">
+        <div class="label">Maturity value</div>
+        <div class="amount" id="totalValue">₹0</div>
+      </div>
+    </div>
+
+    <div class="ledger-head">
+      <h2>Month-by-month ledger</h2>
+      <span id="monthCount">0 entries</span>
+    </div>
+    <div class="ledger">
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>Deposit</th>
+            <th>Interest earned</th>
+            <th>Total invested</th>
+            <th>Balance</th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<footer>Figures are illustrative projections at a fixed assumed return — actual market-linked returns vary.</footer>
+
+<script>
+  const fmt = n => '₹' + Math.round(n).toLocaleString('en-IN');
+
+  const sipRange = document.getElementById('sipAmount');
+  const sipNum = document.getElementById('sipAmountNum');
+  const sipLabel = document.getElementById('sipAmountLabel');
+  const rateRange = document.getElementById('rate');
+  const rateLabel = document.getElementById('rateLabel');
+  const yearsRange = document.getElementById('years');
+  const yearsLabel = document.getElementById('yearsLabel');
+  const stepupToggle = document.getElementById('stepupToggle');
+  const stepupField = document.getElementById('stepupField');
+  const stepupRange = document.getElementById('stepup');
+  const stepupLabel = document.getElementById('stepupLabel');
+
+  const ledgerBody = document.getElementById('ledgerBody');
+  const monthCountEl = document.getElementById('monthCount');
+  const totalInvestedEl = document.getElementById('totalInvested');
+  const totalGainEl = document.getElementById('totalGain');
+  const totalValueEl = document.getElementById('totalValue');
+
+  function syncSipInputs(source){
+    if(source === 'range'){ sipNum.value = sipRange.value; }
+    else { sipRange.value = sipNum.value; }
+    sipLabel.textContent = fmt(Number(sipRange.value));
+  }
+
+  sipRange.addEventListener('input', () => { syncSipInputs('range'); calculate(); });
+  sipNum.addEventListener('input', () => { syncSipInputs('num'); calculate(); });
+
+  rateRange.addEventListener('input', () => {
+    rateLabel.textContent = rateRange.value + '%';
+    calculate();
+  });
+  yearsRange.addEventListener('input', () => {
+    yearsLabel.textContent = yearsRange.value + ' yrs';
+    calculate();
+  });
+  stepupRange.addEventListener('input', () => {
+    stepupLabel.textContent = stepupRange.value + '%';
+    calculate();
+  });
+  stepupToggle.addEventListener('change', () => {
+    stepupField.classList.toggle('open', stepupToggle.checked);
+    calculate();
+  });
+
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function calculate(){
+    const monthlyBase = Number(sipRange.value);
+    const annualRate = Number(rateRange.value);
+    const years = Number(yearsRange.value);
+    const stepupOn = stepupToggle.checked;
+    const stepupPct = Number(stepupRange.value);
+
+    const monthlyRate = annualRate / 100 / 12;
+    const totalMonths = years * 12;
+
+    let balance = 0;
+    let invested = 0;
+    let currentMonthlyAmount = monthlyBase;
+
+    const rows = [];
+    const today = new Date();
+
+    for(let m = 1; m <= totalMonths; m++){
+      if(stepupOn && m > 1 && (m - 1) % 12 === 0){
+        currentMonthlyAmount = currentMonthlyAmount * (1 + stepupPct/100);
+      }
+      const interest = balance * monthlyRate;
+      balance = balance + interest + currentMonthlyAmount;
+      invested += currentMonthlyAmount;
+
+      const d = new Date(today.getFullYear(), today.getMonth() + m, 1);
+      const label = monthNames[d.getMonth()] + ' ' + d.getFullYear();
+
+      rows.push({
+        month: m,
+        label,
+        deposit: currentMonthlyAmount,
+        interest,
+        invested,
+        balance,
+        isYearEnd: m % 12 === 0
+      });
+    }
+
+    // Render ledger
+    ledgerBody.innerHTML = rows.map(r => `
+      <tr class="${r.isYearEnd ? 'year-end' : ''}">
+        <td class="month-cell">${r.label}</td>
+        <td>${fmt(r.deposit)}</td>
+        <td>${fmt(r.interest)}</td>
+        <td>${fmt(r.invested)}</td>
+        <td>${fmt(r.balance)}</td>
+      </tr>
+    `).join('');
+
+    monthCountEl.textContent = totalMonths + ' entries';
+    totalInvestedEl.textContent = fmt(invested);
+    totalGainEl.textContent = fmt(balance - invested);
+    totalValueEl.textContent = fmt(balance);
+  }
+
+  // init
+  syncSipInputs('range');
+  calculate();
+</script>
+
+</body>
+</html>
